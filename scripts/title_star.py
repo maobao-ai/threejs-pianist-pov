@@ -12,7 +12,7 @@ dest.mkdir(exist_ok=True)
 source = dest / 'scene.mp4'
 output = dest / 'pianist-pov.mp4'
 first = 301
-start, end = 9, first + 19
+start, end = 9, first + 47
 W, H = 712, 392
 canvas = (1600, H)
 Y, X = np.mgrid[:H, :W].astype('f')
@@ -107,12 +107,42 @@ def trail(t, y0):
 flakes = rng.random((145, 5))
 
 
+def dissolve(t, light):
+    # Erase from the right edge. Carry the loosened pigment back to the right.
+    edge_x = 632 - 365*t
+    a = cv2.remap(flow, X-97*t, Y+33*t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    b = cv2.remap(lace, X-161*t+16*a, Y-13*t+8*a, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    d = X-edge_x + 12*a + 8*b + (Y-198)*.16
+    keep = 1-smooth((d+31)/58)
+    pulse = smooth(t/.14)*smooth((1.55-t)/.59)
+    light *= keep
+    light += pulse*bell(d/32)*(.7*soft+1.05*halo)
+    # Two drifting filaments follow the baselines, then lift above the piano logo.
+    u = np.maximum(0, d)/365
+    drift = smooth((d+42)/74)*bell((d-34)/119)*smooth((660-X)/72)
+    for y, gain in [(176, 1.), (232, .68)]:
+        h = Y-y+84*u+21*a+11*b+15*np.sin(.026*X-6*t+y)
+        veil = .22*bell(h/29)+.11*bell(h/11)+.13*bell((h+7*b)/3.6)
+        light += gain*pulse*drift*veil*np.clip(1+.55*b,0,1.8)
+    for i, (p, q, r, s, j) in enumerate(flakes):
+        x = 323+270*p
+        age = t-(632-x)/365+.09*(q-.5)
+        life = .25+.44*r
+        if 0 < age < life:
+            y = (175 if i%3 else 233)+34*(j-.5)
+            x += age*(105+134*s)
+            y -= age*(24+105*q)+7*np.sin(9*age+i)
+            power = pulse*np.sin(np.pi*age/life)**2*(.45+q)
+            sparkle(light,x,y,.64+s*1.05,power,i%12==0)
+    return keep
+
+
 def frame(f):
     plane = np.zeros((H,canvas[0],4),'uint8')
     if not start <= f < end:
         return plane
     t = (f - start) / 30
-    fade = float(smooth((end - f) / (end - first)))
+    fade = float(smooth((end - f) / 10))
     light = np.zeros_like(ink)
     letters = ink
     y0 = star_y[min(f,100)]
@@ -138,10 +168,12 @@ def frame(f):
             sparkle(light, x, y, .64 + q*1.05, power, i % 9 == 0)
     for side in (-1, 1):
         sparkle(light,458+side*134,234,1.55,trim*1.09,True)
+    keep = dissolve((f-first)/30, light) if f > first else 1.
+    letters = letters*keep
     # Screen-like highlights in transparent RGBA for the dark piano lacquer.
     light *= edge
     glow = np.minimum(light, 1)
-    shadow = np.minimum(1,soft*1.85+halo*.78)*smooth((t-1.44)/.91)
+    shadow = np.minimum(1,soft*1.85+halo*.78)*smooth((t-1.44)/.91)*keep
     alpha = letters + (glow+shadow*(1-glow)) * (1 - letters)
     rgb = pigment * letters[:,:,None] + (glow*(1-letters))[:,:,None] * gold
     rgb += (np.maximum(light-1, 0)*.65)[:,:,None]
