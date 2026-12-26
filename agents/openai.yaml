@@ -1,0 +1,4 @@
+interface:
+  display_name: "Three.js Pianist POV"
+  short_description: "Animate 3D piano hands and render first-person MP4s"
+  default_prompt: "Use $threejs-pianist-pov-skill to turn my piano performance into a first-person Three.js MP4 and check the fingering."
