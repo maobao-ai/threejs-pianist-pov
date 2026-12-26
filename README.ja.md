@@ -1,45 +1,47 @@
-# Three.js Pianist POV
+# Three.js ピアノ演奏者の視点
 
-[English](README.md) · **日本語** · [简体中文](README.zh-CN.md)
+[English](README.md) · 日本語 · [简体中文](README.zh-CN.md)
 
-ピアニストの目線で描く、約41秒のワンカットアニメーションです。指先で小さなツリーをくるりと回し、両手を鍵盤へ。ツリーの回転は少しずつゆっくりになり、39.8秒のところで、最後の和音を弾く瞬間にぴたりと止まります。
+ピアノの演奏データから、奏者の目線でワンカットの MP4 を作る Codex スキルです。CLI 単体でも使えます。曲ごとに運指を計算し、両手と 88 鍵、指先の影やピアノの反射を Three.js で描画します。手の GLB とスキニング用ウェイトを同梱しています。
 
-## ブラウザーで再生する
+![サンプルの最後の和音。回転するツリーはオプションです](examples/preview.jpg)
 
-Node.js 20 以上と WebGL 2 対応のブラウザーが必要です。プロジェクトのルートで次のコマンドを実行してください。
+## Codex で使う
 
-```sh
-npm ci
-npm start
-```
+リポジトリを `~/.codex/skills/threejs-pianist-pov-skill` に置き、直下に [SKILL.md](SKILL.md) があることを確認します。新しいセッションでファイルを添付し、次のように依頼します。
 
-[ローカルプレビュー](http://127.0.0.1:4173/) を開くと再生が始まります。画面のクリックまたはスペースキーで一時停止と再開ができます。最後まで再生した後は、同じ操作でもう一度再生できます。
+> $threejs-pianist-pov-skill を使って、添付したピアノ MIDI を奏者視点の 1080p MP4 にしてください。運指を確認し、不自然なフレームを教えてください。
 
-プレビューでは 3D シーンをリアルタイムで描画します。ツリーのモーションブラー、星から広がる金色の霧、英語と中国語のタイトルは、動画の書き出し時に加わります。
+## CLI で試す
 
-## 無音の MP4 を書き出す
-
-Google Chrome、`libx264` が使える FFmpeg、Python 3.10 以上を用意してください。合成用のライブラリは Python の仮想環境にインストールすることをおすすめします。macOS と Linux では、以下の `python` を `python3` に置き換えてください。
+Python 3.12 の仮想環境を有効にし、Node.js 20 以上、WebGL2 対応の Chrome、libx264 を含む FFmpeg と ffprobe を用意します。リポジトリ直下で実行してください。
 
 ```sh
 python -m pip install -r requirements.txt
-npm run render
+npm ci --include=dev --ignore-scripts
+python scripts/prepare.py examples/study.json out/study --tree
+node scripts/render.js out/study 1920
 ```
 
-書き出し用のローカルサーバーは自動で起動します。まず全 1,232 フレームを `out/scene.mp4` に書き出し、次にタイトルを合成して **`out/pianist-pov.mp4`** を生成します。解像度は 1920 × 1080、30 fps、長さは約 41.07 秒で、音声トラックはありません。
+出力は `out/study/pianist-pov.mp4` です。`npm start -- out/study` で表示されるローカル URL を開くと、クリックまたはスペースキーで再生と一時停止を切り替えられます。テイクごとに新しい出力先を指定してください。テストは `python scripts/test_pipeline.py` で実行できます。
 
-再度書き出す場合は、先に両方の MP4 を `out/` の外へ移動してください。タイトルだけを調整する場合は、`out/scene.mp4` を残し、完成版のみを移動して `python scripts/title_star.py` を実行します。
+## 自分の演奏を使う
 
-## シーンの仕組み
+```sh
+python scripts/prepare.py part.mid out/take1 --fps 30 --split 60
+node scripts/render.js out/take1 1920
+```
 
-| ファイル | 内容 |
-| --- | --- |
-| `src/scene.js` | 視線の動き、ピアノの塗装面への映り込み、鍵盤の沈み込み、肌の質感、指先の接触影。 |
-| `assets/Pianist_Soft.glb` | テクスチャ付きの手のモデル。実行時に `weights.bin` と左右の `pose` ファイルを使ってリグを組み立てます。GLB 単体では静止した手が表示されます。 |
-| `src/tree.js`、`src/spin.mjs` | ツリーの飾りの自動生成と、指で押してから摩擦と空気抵抗で回転が止まるまでの計算。 |
-| `src/phone.js`、`src/player.js` | スマートフォンの形状と、Canvas で描くプレーヤー画面。 |
-| `scripts/render.js`、`scripts/title_star.py` | Chrome でのフレーム出力と、星の動きに合わせたタイトルの合成。 |
+ピアノ用 MIDI、非圧縮の partwise MusicXML、[音符 JSON](references/score.md) を読み込めます。初期設定では MIDI 60 未満が左手です。JSON では音ごとに `hand`（L/R）と `digit`（親指が 1、小指が 5）を指定できます。`--tree` を付けると、冒頭から回っているツリーが最後の打鍵で止まります。
 
-手の形を 1 フレームずつ確認するには、[フレーム指定モード](http://127.0.0.1:4173/?film=1&w=1920) を開き、ブラウザーの開発者コンソールで `window.draw(301)` を実行してください。フレーム番号は 0 から 1231 まで指定できます。
+MP3 と WAV は Spotify Basic Pitch でローカル採譜します。最初のコマンドで作った `out/draft/input.json` を確認してから、残りを実行します。
 
-[チュートリアルと素材のダウンロードはこちら：Maobao AI](https://maobaoai.com)
+```sh
+python scripts/prepare.py piano.wav out/draft --extract
+python scripts/prepare.py out/draft/input.json out/take2
+node scripts/render.js out/take2 1920 piano.wav
+```
+
+歌声や残響は誤認識の原因になります。PDF や楽譜画像は事前に採譜・校正して MusicXML または JSON に変換してください。画像認識エンジンは同梱していません。同期済みの録音を指定しない場合、動画は無音です。MIDI の音源合成は行いません。
+
+運指は `contacts.json`、打鍵位置や手首の接近に関する警告は `qa.json` で確認できます。片手で同時に 6 音以上、または幅が 17 cm を超える場合はエラーになります。手の交差、速い跳躍、密集した和音は目視でも確認してください。GLB はメッシュで、動かすには `weights.bin` と生成したポーズが必要です。

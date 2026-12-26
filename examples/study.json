@@ -1,0 +1,13 @@
+{
+  "notes": [
+    {"t":0.20,"duration":0.82,"key":48,"hand":"L"},
+    {"t":0.20,"duration":0.30,"key":64,"hand":"R"},
+    {"t":0.63,"duration":0.34,"key":66,"hand":"R"},
+    {"t":1.13,"duration":0.38,"key":53,"hand":"L"},
+    {"t":1.13,"duration":0.38,"key":69,"hand":"R"},
+    {"t":1.70,"duration":0.62,"key":50,"hand":"L"},
+    {"t":1.70,"duration":0.62,"key":62,"hand":"R"},
+    {"t":1.70,"duration":0.62,"key":65,"hand":"R"},
+    {"t":1.70,"duration":0.62,"key":69,"hand":"R"}
+  ]
+}

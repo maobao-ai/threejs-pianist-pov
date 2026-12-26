@@ -10,7 +10,12 @@ private/
 *.mp3
 *.mid
 *.bin
-!assets/*.bin
+!assets/weights.bin
+*.midi
+*.musicxml
+*.xml
+*.pdf
+.ruff_cache/
 __pycache__/
 .venv/
 qa/
